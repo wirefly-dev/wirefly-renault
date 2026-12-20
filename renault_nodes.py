@@ -90,6 +90,7 @@ class RenaultCar(Node):
     """
 
     type = "renault-car"
+    label = "Renault car"
     category = "home"
     icon = "car"
     color = "#efdf00"
