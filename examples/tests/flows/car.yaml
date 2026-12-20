@@ -1,0 +1,743 @@
+id: car
+label: Car
+nodes:
+- id: car-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: renault-tests-results
+  wires: []
+- config:
+    name: send
+    once: true
+    payload: 'null'
+  id: car-read-in
+  type: inject
+  wires:
+  - - car-read-car
+  x: 0
+  y: 0
+- config:
+    base_url: http://127.0.0.1:${WIREFLY_PORT:-1890}/fake-read
+    email: me@example.com
+    name: Mégane
+    password: secret
+    poll: 0
+  id: car-read-car
+  type: renault-car
+  wires:
+  - - car-read-check
+  - - car-read-check
+  x: 230
+  y: 0
+- config:
+    method: POST
+    url: /fake-read/gigya/accounts.login
+  id: car-read-ep0
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 120
+- config:
+    method: POST
+    url: /fake-read/gigya/accounts.getAccountInfo
+  id: car-read-ep1
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 170
+- config:
+    method: POST
+    url: /fake-read/gigya/accounts.getJWT
+  id: car-read-ep2
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 220
+- config:
+    method: GET
+    url: /fake-read/commerce/v1/persons/person-1
+  id: car-read-ep3
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 270
+- config:
+    method: GET
+    url: /fake-read/commerce/v1/accounts/acc-1/vehicles
+  id: car-read-ep4
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 320
+- config:
+    method: GET
+    url: /fake-read/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v2/cars/VF1TESTVIN0000001/battery-status
+  id: car-read-ep5
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 370
+- config:
+    method: GET
+    url: /fake-read/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/cockpit
+  id: car-read-ep6
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 420
+- config:
+    method: GET
+    url: /fake-read/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/hvac-status
+  id: car-read-ep7
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 470
+- config:
+    method: GET
+    url: /fake-read/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/location
+  id: car-read-ep8
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 520
+- config:
+    method: POST
+    url: /fake-read/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/actions/hvac-start
+  id: car-read-ep9
+  type: http-in
+  wires:
+  - - car-read-answer
+  x: 230
+  y: 570
+- config:
+    code: "def on_message(msg, send):\n    path, ok = msg[\"req\"][\"path\"], {\"errorCode\": 0, \"errorDetails\"\
+      : None, \"regToken\": None}\n    if path.endswith(\"accounts.login\"):\n        good = \"password=secret\"\
+      \ in str(msg[\"payload\"])\n        answer = {**ok, \"sessionInfo\": {\"cookieValue\": \"cookie\"}} if good\
+      \ else {**ok, \"errorCode\": 403042, \"errorDetails\": \"invalid loginID or password\"}\n    elif path.endswith(\"\
+      accounts.getAccountInfo\"):\n        answer = {**ok, \"data\": {\"personId\": \"person-1\"}}\n    elif path.endswith(\"\
+      accounts.getJWT\"):\n        answer = {**ok, \"id_token\": \"eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJleHAiOiA0MTAyNDQ0ODAwfQ.c2ln\"\
+      }\n    elif path.endswith(\"/persons/person-1\"):\n        answer = {\"accounts\": [{\"accountId\": \"acc-1\"\
+      , \"accountType\": \"MYRENAULT\"}]}\n    elif path.endswith(\"/vehicles\"):\n        car = {\"vin\": \"VF1TESTVIN0000001\"\
+      , \"model\": {\"code\": \"XCB1VE\", \"label\": \"MEGANE E-TECH\"}}\n        answer = {\"accountId\": \"acc-1\"\
+      , \"vehicleLinks\": [{\"vin\": \"VF1TESTVIN0000001\", \"vehicleDetails\": car}]}\n    elif msg[\"req\"][\"\
+      method\"] == \"POST\":\n        answer = {\"data\": {\"type\": \"HvacStart\", \"id\": \"guid\", \"attributes\"\
+      : msg[\"payload\"][\"data\"][\"attributes\"]}}\n    else:\n        attributes = {\n            \"battery-status\"\
+      : {\"batteryLevel\": 72, \"batteryAutonomy\": 310, \"plugStatus\": 1, \"chargingStatus\": 1.0},\n        \
+      \    \"cockpit\": {\"totalMileage\": 12345.6},\n            \"hvac-status\": {\"hvacStatus\": \"off\", \"\
+      externalTemperature\": 6.0},\n            \"location\": {\"gpsLatitude\": 45.75, \"gpsLongitude\": 4.85},\n\
+      \        }[path.rsplit(\"/\", 1)[-1]]\n        answer = {\"data\": {\"type\": \"Car\", \"id\": \"VF1TESTVIN0000001\"\
+      , \"attributes\": attributes}}\n    msg[\"payload\"] = answer\n    return msg\n"
+    name: answer
+  id: car-read-answer
+  type: function
+  wires:
+  - - car-read-resp
+  x: 460
+  y: 320
+- config: {}
+  id: car-read-resp
+  type: http-response
+  wires: []
+  x: 690
+  y: 320
+- id: car-read-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: An inject reads the state'
+    code:
+      $file: car/car-read-check.py
+  wires:
+  - - car-read-light
+    - car-report
+- id: car-read-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: An inject reads the state
+    group: Tests
+    label: Car · An inject reads the state
+    property: ok
+  wires: []
+- config:
+    name: send
+    once: true
+    payload: '{"action": "ac-start", "temperature": 19}'
+  id: car-ac-start-in
+  type: inject
+  wires:
+  - - car-ac-start-car
+  x: 0
+  y: 160
+- config:
+    base_url: http://127.0.0.1:${WIREFLY_PORT:-1890}/fake-ac-start
+    email: me@example.com
+    name: Mégane
+    password: secret
+    poll: 0
+  id: car-ac-start-car
+  type: renault-car
+  wires:
+  - - car-ac-start-check
+  - - car-ac-start-check
+  x: 230
+  y: 160
+- config:
+    method: POST
+    url: /fake-ac-start/gigya/accounts.login
+  id: car-ac-start-ep0
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 280
+- config:
+    method: POST
+    url: /fake-ac-start/gigya/accounts.getAccountInfo
+  id: car-ac-start-ep1
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 330
+- config:
+    method: POST
+    url: /fake-ac-start/gigya/accounts.getJWT
+  id: car-ac-start-ep2
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 380
+- config:
+    method: GET
+    url: /fake-ac-start/commerce/v1/persons/person-1
+  id: car-ac-start-ep3
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 430
+- config:
+    method: GET
+    url: /fake-ac-start/commerce/v1/accounts/acc-1/vehicles
+  id: car-ac-start-ep4
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 480
+- config:
+    method: GET
+    url: /fake-ac-start/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v2/cars/VF1TESTVIN0000001/battery-status
+  id: car-ac-start-ep5
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 530
+- config:
+    method: GET
+    url: /fake-ac-start/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/cockpit
+  id: car-ac-start-ep6
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 580
+- config:
+    method: GET
+    url: /fake-ac-start/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/hvac-status
+  id: car-ac-start-ep7
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 630
+- config:
+    method: GET
+    url: /fake-ac-start/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/location
+  id: car-ac-start-ep8
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 680
+- config:
+    method: POST
+    url: /fake-ac-start/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/actions/hvac-start
+  id: car-ac-start-ep9
+  type: http-in
+  wires:
+  - - car-ac-start-answer
+  x: 230
+  y: 730
+- config:
+    code: "def on_message(msg, send):\n    path, ok = msg[\"req\"][\"path\"], {\"errorCode\": 0, \"errorDetails\"\
+      : None, \"regToken\": None}\n    if path.endswith(\"accounts.login\"):\n        good = \"password=secret\"\
+      \ in str(msg[\"payload\"])\n        answer = {**ok, \"sessionInfo\": {\"cookieValue\": \"cookie\"}} if good\
+      \ else {**ok, \"errorCode\": 403042, \"errorDetails\": \"invalid loginID or password\"}\n    elif path.endswith(\"\
+      accounts.getAccountInfo\"):\n        answer = {**ok, \"data\": {\"personId\": \"person-1\"}}\n    elif path.endswith(\"\
+      accounts.getJWT\"):\n        answer = {**ok, \"id_token\": \"eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJleHAiOiA0MTAyNDQ0ODAwfQ.c2ln\"\
+      }\n    elif path.endswith(\"/persons/person-1\"):\n        answer = {\"accounts\": [{\"accountId\": \"acc-1\"\
+      , \"accountType\": \"MYRENAULT\"}]}\n    elif path.endswith(\"/vehicles\"):\n        car = {\"vin\": \"VF1TESTVIN0000001\"\
+      , \"model\": {\"code\": \"XCB1VE\", \"label\": \"MEGANE E-TECH\"}}\n        answer = {\"accountId\": \"acc-1\"\
+      , \"vehicleLinks\": [{\"vin\": \"VF1TESTVIN0000001\", \"vehicleDetails\": car}]}\n    elif msg[\"req\"][\"\
+      method\"] == \"POST\":\n        answer = {\"data\": {\"type\": \"HvacStart\", \"id\": \"guid\", \"attributes\"\
+      : msg[\"payload\"][\"data\"][\"attributes\"]}}\n    else:\n        attributes = {\n            \"battery-status\"\
+      : {\"batteryLevel\": 72, \"batteryAutonomy\": 310, \"plugStatus\": 1, \"chargingStatus\": 1.0},\n        \
+      \    \"cockpit\": {\"totalMileage\": 12345.6},\n            \"hvac-status\": {\"hvacStatus\": \"off\", \"\
+      externalTemperature\": 6.0},\n            \"location\": {\"gpsLatitude\": 45.75, \"gpsLongitude\": 4.85},\n\
+      \        }[path.rsplit(\"/\", 1)[-1]]\n        answer = {\"data\": {\"type\": \"Car\", \"id\": \"VF1TESTVIN0000001\"\
+      , \"attributes\": attributes}}\n    msg[\"payload\"] = answer\n    return msg\n"
+    name: answer
+  id: car-ac-start-answer
+  type: function
+  wires:
+  - - car-ac-start-resp
+  x: 460
+  y: 480
+- config: {}
+  id: car-ac-start-resp
+  type: http-response
+  wires: []
+  x: 690
+  y: 480
+- id: car-ac-start-check
+  type: function
+  x: 920
+  y: 160
+  config:
+    name: 'check: Pre-conditioning at 19 °C is sent'
+    code:
+      $file: car/car-ac-start-check.py
+  wires:
+  - - car-ac-start-light
+    - car-report
+- id: car-ac-start-light
+  type: ui-light
+  x: 1150
+  y: 160
+  config:
+    name: Pre-conditioning at 19 °C is sent
+    group: Tests
+    label: Car · Pre-conditioning at 19 °C is sent
+    property: ok
+  wires: []
+- config:
+    name: send
+    once: true
+    payload: '{"action": "ac-start", "temperature": 40}'
+  id: car-bad-order-in
+  type: inject
+  wires:
+  - - car-bad-order-car
+  x: 0
+  y: 320
+- config:
+    base_url: http://127.0.0.1:9
+    name: Mégane
+    poll: 0
+  id: car-bad-order-car
+  type: renault-car
+  wires:
+  - []
+  - []
+  x: 230
+  y: 320
+- config:
+    nodes:
+    - car-bad-order-car
+    scope: selected nodes
+  id: car-bad-order-catch
+  type: catch
+  wires:
+  - - car-bad-order-check
+  x: 460
+  y: 380
+- id: car-bad-order-check
+  type: function
+  x: 920
+  y: 320
+  config:
+    name: 'check: A temperature out of range is an error'
+    code:
+      $file: car/car-bad-order-check.py
+  wires:
+  - - car-bad-order-light
+    - car-report
+- id: car-bad-order-light
+  type: ui-light
+  x: 1150
+  y: 320
+  config:
+    name: A temperature out of range is an error
+    group: Tests
+    label: Car · A temperature out of range is an error
+    property: ok
+  wires: []
+- config:
+    name: send
+    once: true
+    payload: 'null'
+  id: car-bad-password-in
+  type: inject
+  wires:
+  - - car-bad-password-car
+  x: 0
+  y: 480
+- config:
+    base_url: http://127.0.0.1:${WIREFLY_PORT:-1890}/fake-bad-password
+    email: me@example.com
+    name: Mégane
+    password: wrong
+    poll: 0
+  id: car-bad-password-car
+  type: renault-car
+  wires:
+  - []
+  - []
+  x: 230
+  y: 480
+- config:
+    nodes:
+    - car-bad-password-car
+    scope: selected nodes
+  id: car-bad-password-catch
+  type: catch
+  wires:
+  - - car-bad-password-check
+  x: 460
+  y: 540
+- config:
+    method: POST
+    url: /fake-bad-password/gigya/accounts.login
+  id: car-bad-password-ep0
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 600
+- config:
+    method: POST
+    url: /fake-bad-password/gigya/accounts.getAccountInfo
+  id: car-bad-password-ep1
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 650
+- config:
+    method: POST
+    url: /fake-bad-password/gigya/accounts.getJWT
+  id: car-bad-password-ep2
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 700
+- config:
+    method: GET
+    url: /fake-bad-password/commerce/v1/persons/person-1
+  id: car-bad-password-ep3
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 750
+- config:
+    method: GET
+    url: /fake-bad-password/commerce/v1/accounts/acc-1/vehicles
+  id: car-bad-password-ep4
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 800
+- config:
+    method: GET
+    url: /fake-bad-password/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v2/cars/VF1TESTVIN0000001/battery-status
+  id: car-bad-password-ep5
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 850
+- config:
+    method: GET
+    url: /fake-bad-password/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/cockpit
+  id: car-bad-password-ep6
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 900
+- config:
+    method: GET
+    url: /fake-bad-password/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/hvac-status
+  id: car-bad-password-ep7
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 950
+- config:
+    method: GET
+    url: /fake-bad-password/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/location
+  id: car-bad-password-ep8
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 1000
+- config:
+    method: POST
+    url: /fake-bad-password/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/actions/hvac-start
+  id: car-bad-password-ep9
+  type: http-in
+  wires:
+  - - car-bad-password-answer
+  x: 230
+  y: 1050
+- config:
+    code: "def on_message(msg, send):\n    path, ok = msg[\"req\"][\"path\"], {\"errorCode\": 0, \"errorDetails\"\
+      : None, \"regToken\": None}\n    if path.endswith(\"accounts.login\"):\n        good = \"password=secret\"\
+      \ in str(msg[\"payload\"])\n        answer = {**ok, \"sessionInfo\": {\"cookieValue\": \"cookie\"}} if good\
+      \ else {**ok, \"errorCode\": 403042, \"errorDetails\": \"invalid loginID or password\"}\n    elif path.endswith(\"\
+      accounts.getAccountInfo\"):\n        answer = {**ok, \"data\": {\"personId\": \"person-1\"}}\n    elif path.endswith(\"\
+      accounts.getJWT\"):\n        answer = {**ok, \"id_token\": \"eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJleHAiOiA0MTAyNDQ0ODAwfQ.c2ln\"\
+      }\n    elif path.endswith(\"/persons/person-1\"):\n        answer = {\"accounts\": [{\"accountId\": \"acc-1\"\
+      , \"accountType\": \"MYRENAULT\"}]}\n    elif path.endswith(\"/vehicles\"):\n        car = {\"vin\": \"VF1TESTVIN0000001\"\
+      , \"model\": {\"code\": \"XCB1VE\", \"label\": \"MEGANE E-TECH\"}}\n        answer = {\"accountId\": \"acc-1\"\
+      , \"vehicleLinks\": [{\"vin\": \"VF1TESTVIN0000001\", \"vehicleDetails\": car}]}\n    elif msg[\"req\"][\"\
+      method\"] == \"POST\":\n        answer = {\"data\": {\"type\": \"HvacStart\", \"id\": \"guid\", \"attributes\"\
+      : msg[\"payload\"][\"data\"][\"attributes\"]}}\n    else:\n        attributes = {\n            \"battery-status\"\
+      : {\"batteryLevel\": 72, \"batteryAutonomy\": 310, \"plugStatus\": 1, \"chargingStatus\": 1.0},\n        \
+      \    \"cockpit\": {\"totalMileage\": 12345.6},\n            \"hvac-status\": {\"hvacStatus\": \"off\", \"\
+      externalTemperature\": 6.0},\n            \"location\": {\"gpsLatitude\": 45.75, \"gpsLongitude\": 4.85},\n\
+      \        }[path.rsplit(\"/\", 1)[-1]]\n        answer = {\"data\": {\"type\": \"Car\", \"id\": \"VF1TESTVIN0000001\"\
+      , \"attributes\": attributes}}\n    msg[\"payload\"] = answer\n    return msg\n"
+    name: answer
+  id: car-bad-password-answer
+  type: function
+  wires:
+  - - car-bad-password-resp
+  x: 460
+  y: 800
+- config: {}
+  id: car-bad-password-resp
+  type: http-response
+  wires: []
+  x: 690
+  y: 800
+- id: car-bad-password-check
+  type: function
+  x: 920
+  y: 480
+  config:
+    name: 'check: A refused password is an error'
+    code:
+      $file: car/car-bad-password-check.py
+  wires:
+  - - car-bad-password-light
+    - car-report
+- id: car-bad-password-light
+  type: ui-light
+  x: 1150
+  y: 480
+  config:
+    name: A refused password is an error
+    group: Tests
+    label: Car · A refused password is an error
+    property: ok
+  wires: []
+- config:
+    name: send
+    once: true
+    payload: '"charge-stop"'
+  id: car-charge-stop-in
+  type: inject
+  wires:
+  - - car-charge-stop-car
+  x: 0
+  y: 640
+- config:
+    base_url: http://127.0.0.1:${WIREFLY_PORT:-1890}/fake-charge-stop
+    email: me@example.com
+    name: Mégane
+    password: secret
+    poll: 0
+  id: car-charge-stop-car
+  type: renault-car
+  wires:
+  - []
+  - []
+  x: 230
+  y: 640
+- config:
+    nodes:
+    - car-charge-stop-car
+    scope: selected nodes
+  id: car-charge-stop-catch
+  type: catch
+  wires:
+  - - car-charge-stop-check
+  x: 460
+  y: 700
+- config:
+    method: POST
+    url: /fake-charge-stop/gigya/accounts.login
+  id: car-charge-stop-ep0
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 760
+- config:
+    method: POST
+    url: /fake-charge-stop/gigya/accounts.getAccountInfo
+  id: car-charge-stop-ep1
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 810
+- config:
+    method: POST
+    url: /fake-charge-stop/gigya/accounts.getJWT
+  id: car-charge-stop-ep2
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 860
+- config:
+    method: GET
+    url: /fake-charge-stop/commerce/v1/persons/person-1
+  id: car-charge-stop-ep3
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 910
+- config:
+    method: GET
+    url: /fake-charge-stop/commerce/v1/accounts/acc-1/vehicles
+  id: car-charge-stop-ep4
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 960
+- config:
+    method: GET
+    url: /fake-charge-stop/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v2/cars/VF1TESTVIN0000001/battery-status
+  id: car-charge-stop-ep5
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 1010
+- config:
+    method: GET
+    url: /fake-charge-stop/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/cockpit
+  id: car-charge-stop-ep6
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 1060
+- config:
+    method: GET
+    url: /fake-charge-stop/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/hvac-status
+  id: car-charge-stop-ep7
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 1110
+- config:
+    method: GET
+    url: /fake-charge-stop/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/location
+  id: car-charge-stop-ep8
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 1160
+- config:
+    method: POST
+    url: /fake-charge-stop/commerce/v1/accounts/acc-1/kamereon/kca/car-adapter/v1/cars/VF1TESTVIN0000001/actions/hvac-start
+  id: car-charge-stop-ep9
+  type: http-in
+  wires:
+  - - car-charge-stop-answer
+  x: 230
+  y: 1210
+- config:
+    code: "def on_message(msg, send):\n    path, ok = msg[\"req\"][\"path\"], {\"errorCode\": 0, \"errorDetails\"\
+      : None, \"regToken\": None}\n    if path.endswith(\"accounts.login\"):\n        good = \"password=secret\"\
+      \ in str(msg[\"payload\"])\n        answer = {**ok, \"sessionInfo\": {\"cookieValue\": \"cookie\"}} if good\
+      \ else {**ok, \"errorCode\": 403042, \"errorDetails\": \"invalid loginID or password\"}\n    elif path.endswith(\"\
+      accounts.getAccountInfo\"):\n        answer = {**ok, \"data\": {\"personId\": \"person-1\"}}\n    elif path.endswith(\"\
+      accounts.getJWT\"):\n        answer = {**ok, \"id_token\": \"eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJleHAiOiA0MTAyNDQ0ODAwfQ.c2ln\"\
+      }\n    elif path.endswith(\"/persons/person-1\"):\n        answer = {\"accounts\": [{\"accountId\": \"acc-1\"\
+      , \"accountType\": \"MYRENAULT\"}]}\n    elif path.endswith(\"/vehicles\"):\n        car = {\"vin\": \"VF1TESTVIN0000001\"\
+      , \"model\": {\"code\": \"XCB1VE\", \"label\": \"MEGANE E-TECH\"}}\n        answer = {\"accountId\": \"acc-1\"\
+      , \"vehicleLinks\": [{\"vin\": \"VF1TESTVIN0000001\", \"vehicleDetails\": car}]}\n    elif msg[\"req\"][\"\
+      method\"] == \"POST\":\n        answer = {\"data\": {\"type\": \"HvacStart\", \"id\": \"guid\", \"attributes\"\
+      : msg[\"payload\"][\"data\"][\"attributes\"]}}\n    else:\n        attributes = {\n            \"battery-status\"\
+      : {\"batteryLevel\": 72, \"batteryAutonomy\": 310, \"plugStatus\": 1, \"chargingStatus\": 1.0},\n        \
+      \    \"cockpit\": {\"totalMileage\": 12345.6},\n            \"hvac-status\": {\"hvacStatus\": \"off\", \"\
+      externalTemperature\": 6.0},\n            \"location\": {\"gpsLatitude\": 45.75, \"gpsLongitude\": 4.85},\n\
+      \        }[path.rsplit(\"/\", 1)[-1]]\n        answer = {\"data\": {\"type\": \"Car\", \"id\": \"VF1TESTVIN0000001\"\
+      , \"attributes\": attributes}}\n    msg[\"payload\"] = answer\n    return msg\n"
+    name: answer
+  id: car-charge-stop-answer
+  type: function
+  wires:
+  - - car-charge-stop-resp
+  x: 460
+  y: 960
+- config: {}
+  id: car-charge-stop-resp
+  type: http-response
+  wires: []
+  x: 690
+  y: 960
+- id: car-charge-stop-check
+  type: function
+  x: 920
+  y: 640
+  config:
+    name: 'check: An order the car does not take is an error'
+    code:
+      $file: car/car-charge-stop-check.py
+  wires:
+  - - car-charge-stop-light
+    - car-report
+- id: car-charge-stop-light
+  type: ui-light
+  x: 1150
+  y: 640
+  config:
+    name: An order the car does not take is an error
+    group: Tests
+    label: Car · An order the car does not take is an error
+    property: ok
+  wires: []

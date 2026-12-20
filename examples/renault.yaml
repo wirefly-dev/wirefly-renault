@@ -1,0 +1,88 @@
+id: renault-example
+label: Renault
+nodes:
+- id: about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Follow the car, warm it up, charge on solar surplus
+    text: |-
+      Set RENAULT_EMAIL and RENAULT_PASSWORD (the My Renault account) in an Env node or the environment.
+      If Renault sends a code by email, put it in "my code" and press it. The surplus switch starts the charge
+      when the house sends more than 1500 W to the grid.
+  wires: []
+- id: read
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: read the state
+    payload: 'null'
+  wires: [[car]]
+- id: warm
+  type: inject
+  x: 0
+  y: 60
+  config:
+    name: warm up to 21 °C
+    payload: '"ac-start"'
+  wires: [[car]]
+- id: code
+  type: inject
+  x: 0
+  y: 120
+  config:
+    name: my code
+    payload: '{"code": "000000"}'
+  wires: [[car]]
+- id: surplus
+  type: inject
+  x: 0
+  y: 200
+  config:
+    name: grid export (W)
+    payload: '2000'
+  wires: [[surplus-switch]]
+- id: surplus-switch
+  type: switch
+  x: 200
+  y: 200
+  config:
+    name: surplus?
+    property: msg.payload
+    operator: '>'
+    value: '1500'
+    otherwise: false
+  wires: [[start-charge]]
+- id: start-charge
+  type: change
+  x: 380
+  y: 200
+  config:
+    name: charge-start
+    action: set
+    property: msg.payload
+    to: charge-start
+  wires: [[car]]
+- id: car
+  type: renault-car
+  x: 260
+  y: 60
+  config:
+    name: Mégane
+  wires: [[state], [order]]
+- id: state
+  type: debug
+  x: 520
+  y: 20
+  config:
+    name: state
+  wires: []
+- id: order
+  type: debug
+  x: 520
+  y: 100
+  config:
+    name: order sent
+  wires: []

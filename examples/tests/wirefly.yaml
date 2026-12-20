@@ -1,0 +1,4 @@
+name: renault-tests
+flows:
+- summary
+- car

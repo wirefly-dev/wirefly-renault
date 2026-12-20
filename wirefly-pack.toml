@@ -1,0 +1,22 @@
+# What Wirefly reads to install this pack: see "Make a pack" in Wirefly's documentation.
+[pack]
+name = "renault"
+title = "Renault"
+version = "0.1.0"
+description = "The battery, range and climate of a Renault electric car; start its charge or its pre-conditioning"
+license = "MIT"
+authors = ["X99"]
+homepage = "https://github.com/wirefly-dev/wirefly-renault"
+wirefly = ">=0.17"
+
+[python]
+requires = ["renault-api>=0.6.4,<0.7"]
+
+[nodes]
+files = ["renault_nodes.py"]
+
+[examples]
+flows = ["examples/renault.yaml"]
+
+[tests]
+flows = "examples/tests"
