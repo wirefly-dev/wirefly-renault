@@ -1,7 +1,7 @@
-id: summary
+id: renault-summary
 label: Summary
 nodes:
-- id: summary-in
+- id: renault-summary-in
   type: link-in
   x: 0
   y: 0
@@ -9,19 +9,19 @@ nodes:
     name: results
     channel: renault-tests-results
   wires:
-  - - summary-count
-- id: summary-count
+  - - renault-summary-count
+- id: renault-summary-count
   type: function
   x: 230
   y: 0
   config:
     name: count the results
     code:
-      $file: summary/summary-count.py
+      $file: renault-summary/renault-summary-count.py
   wires:
-  - - summary-light
-    - summary-text
-- id: summary-light
+  - - renault-summary-light
+    - renault-summary-text
+- id: renault-summary-light
   type: ui-light
   x: 460
   y: 0
@@ -31,7 +31,7 @@ nodes:
     label: All tests
     property: ok
   wires: []
-- id: summary-text
+- id: renault-summary-text
   type: ui-text
   x: 460
   y: 90

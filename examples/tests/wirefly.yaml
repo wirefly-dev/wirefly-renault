@@ -1,4 +1,4 @@
 name: renault-tests
 flows:
-- summary
+- renault-summary
 - car
